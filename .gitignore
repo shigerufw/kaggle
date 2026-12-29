@@ -1,0 +1,63 @@
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Python caches & build artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# Jupyter Notebook checkpoints
+.ipynb_checkpoints/
+*/.ipynb_checkpoints/
+
+# Environment & secrets (including Kaggle API credentials)
+.env
+.env.*
+!.env.example
+kaggle.json
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Kaggle datasets, processed data, and generated outputs (keep folders via .gitkeep; track small files in data/sample/)
+projects/*/data/raw/*
+!projects/*/data/raw/.gitkeep
+projects/*/data/processed/*
+!projects/*/data/processed/.gitkeep
+projects/*/data/output/*
+!projects/*/data/output/.gitkeep
+
+# Large data, model, and scratch artifacts
+*.zip
+*.tar.gz
+*.parquet
+*.feather
+*.h5
+*.hdf5
+*.pkl
+*.pickle
+*.joblib
+*.pt
+*.pth
+*.onnx
+*.db
+*.sqlite3
+*.log
+
+# Local agentic layer (kept local, not tracked in Git)
+.agent/
+.agents/
+AGENTS.md
+GEMINI.md
+CLAUDE.md
+.claude/
+.cursor/
+.opencode/
