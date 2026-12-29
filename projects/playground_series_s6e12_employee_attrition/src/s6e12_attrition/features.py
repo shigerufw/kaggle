@@ -274,3 +274,259 @@ def compute_oof_target_encoding(
             _encode_series(k_tr, k_va, k_te, f"te_{c1}_x_{c2}")
 
     return tr_out, va_out, te_out
+
+
+def add_v3_generator_and_consistency_features(df: pd.DataFrame) -> pd.DataFrame:
+    """Extract synthetic generator discretization & career-timeline fingerprints.
+
+    All operations are strictly row-wise and deterministic (zero target leakage).
+    """
+    out = df.copy()
+    float_cols = [
+        "salary_hike_pct",
+        "years_at_company",
+        "total_working_years",
+        "years_since_promotion",
+        "overtime_hours_per_week",
+        "manager_support_score",
+        "burnout_score",
+        "engagement_score",
+        "work_life_balance_score",
+        "last_review_score",
+        "perceived_ai_job_risk",
+    ]
+    present_floats = [c for c in float_cols if c in out.columns]
+    int_flags: list[np.ndarray] = []
+    for col in present_floats:
+        frac = np.round(out[col].to_numpy(dtype=np.float64) % 1.0, 2)
+        is_int = (frac == 0.0).astype(np.int8)
+        out[f"{col}_is_int"] = is_int
+        out[f"{col}_tenths"] = np.round(frac * 10).astype(np.int8)
+        int_flags.append(is_int)
+    if int_flags:
+        out["n_int_floats"] = np.sum(int_flags, axis=0).astype(np.int8)
+
+    score_cols = [
+        c
+        for c in [
+            "manager_support_score",
+            "burnout_score",
+            "engagement_score",
+            "work_life_balance_score",
+            "last_review_score",
+            "perceived_ai_job_risk",
+        ]
+        if c in out.columns
+    ]
+    if score_cols:
+        out["n_scores_at_10"] = np.sum(
+            [out[c].to_numpy() == 10.0 for c in score_cols], axis=0
+        ).astype(np.int8)
+        out["n_scores_at_1"] = np.sum(
+            [out[c].to_numpy() == 1.0 for c in score_cols], axis=0
+        ).astype(np.int8)
+
+    if {"age", "total_working_years"}.issubset(out.columns):
+        diff = (out["age"] - out["total_working_years"]).astype(np.float32)
+        out["implied_career_start_age"] = diff
+        out["impossible_start_age_flag"] = (diff < 18.0).astype(np.int8)
+
+    if {"total_working_years", "years_at_company"}.issubset(out.columns):
+        diff = (out["total_working_years"] - out["years_at_company"]).astype(np.float32)
+        out["prior_exp_raw_diff"] = diff
+        out["negative_prior_exp_flag"] = (diff < 0.0).astype(np.int8)
+
+    if {"years_at_company", "years_since_promotion"}.issubset(out.columns):
+        diff = (out["years_at_company"] - out["years_since_promotion"]).astype(np.float32)
+        out["tenure_minus_promo_raw"] = diff
+        out["promo_exceeds_tenure_flag"] = (diff < 0.0).astype(np.int8)
+
+    return out
+
+
+def build_staircase_token_frame(
+    df: pd.DataFrame,
+    *,
+    pair_cols: list[tuple[str, str]] | None = None,
+) -> pd.DataFrame:
+    """Build exact string tokens + floor staircase tokens + 2-way crosses for OHE-GLM."""
+    out = pd.DataFrame(index=df.index)
+    for col in df.columns:
+        out[col] = df[col].astype(str)
+
+    floor_cols = [
+        c
+        for c in [
+            "burnout_score",
+            "engagement_score",
+            "manager_support_score",
+            "work_life_balance_score",
+            "overtime_hours_per_week",
+            "years_at_company",
+            "salary_hike_pct",
+            "perceived_ai_job_risk",
+        ]
+        if c in df.columns
+    ]
+    for col in floor_cols:
+        out[f"{col}_floor"] = np.floor(df[col].astype(float)).astype(int).astype(str)
+
+    default_pairs = [
+        ("work_mode", "department"),
+        ("work_mode", "job_role"),
+        ("job_level", "stock_option_level"),
+        ("performance_rating", "job_level"),
+        ("burnout_score_floor", "engagement_score_floor"),
+        ("burnout_score_floor", "work_mode"),
+        ("engagement_score_floor", "work_mode"),
+        ("manager_support_score_floor", "burnout_score_floor"),
+        ("overtime_hours_per_week_floor", "work_mode"),
+    ]
+    for a, b in pair_cols if pair_cols is not None else default_pairs:
+        if a in out.columns and b in out.columns:
+            out[f"{a}__{b}"] = out[a] + "|" + out[b]
+
+    return out
+
+
+def compute_dual_smoothing_te(
+    X_tr: pd.DataFrame,
+    y_tr: pd.Series,
+    X_va: pd.DataFrame,
+    X_te: pd.DataFrame,
+    *,
+    col: str = "monthly_income",
+    smoothings: tuple[float, ...] = (20.0, 100.0),
+    n_inner_splits: int = 10,
+    random_state: int = 42,
+) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    """Compute leak-free inner-K-fold TE at multiple smoothing bandwidths."""
+    from sklearn.model_selection import StratifiedKFold
+
+    tr_out = X_tr.copy()
+    va_out = X_va.copy()
+    te_out = X_te.copy()
+
+    if col not in X_tr.columns:
+        return tr_out, va_out, te_out
+
+    global_mean = float(y_tr.mean())
+    inner_skf = StratifiedKFold(
+        n_splits=n_inner_splits, shuffle=True, random_state=random_state
+    )
+    s_tr = X_tr[col].astype(str)
+    s_va = X_va[col].astype(str)
+    s_te = X_te[col].astype(str)
+
+    full_stats = (
+        pd.DataFrame({"k": s_tr.values, "y": y_tr.values})
+        .groupby("k", observed=False)["y"]
+        .agg(["sum", "count"])
+    )
+
+    for m in smoothings:
+        oof_te = np.full(len(s_tr), global_mean, dtype=np.float32)
+        for in_tr_idx, in_va_idx in inner_skf.split(s_tr, y_tr):
+            st = (
+                pd.DataFrame(
+                    {"k": s_tr.iloc[in_tr_idx].values, "y": y_tr.iloc[in_tr_idx].values}
+                )
+                .groupby("k", observed=False)["y"]
+                .agg(["sum", "count"])
+            )
+            sm = (st["sum"] + m * global_mean) / (st["count"] + m)
+            oof_te[in_va_idx] = (
+                s_tr.iloc[in_va_idx].map(sm).fillna(global_mean).to_numpy(dtype=np.float32)
+            )
+        full_sm = (full_stats["sum"] + m * global_mean) / (full_stats["count"] + m)
+        col_name = f"te_{col}_m{int(m)}"
+        tr_out[col_name] = oof_te
+        va_out[col_name] = s_va.map(full_sm).fillna(global_mean).to_numpy(dtype=np.float32)
+        te_out[col_name] = s_te.map(full_sm).fillna(global_mean).to_numpy(dtype=np.float32)
+
+    return tr_out, va_out, te_out
+
+
+def compute_structural_residuals(
+    X_train: pd.DataFrame,
+    X_test: pd.DataFrame,
+    *,
+    target_specs: dict[str, list[str]] | None = None,
+    n_splits: int = 5,
+    n_estimators: int = 200,
+    n_jobs: int = -1,
+    random_state: int = 42,
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Compute unsupervised K-fold structural residuals X_j - E[X_j | X_{-j}].
+
+    Uses only feature columns across train + test (never the competition target).
+    """
+    import lightgbm as lgb
+    from sklearn.model_selection import KFold
+
+    specs = target_specs or {
+        "monthly_income": [
+            "job_level",
+            "job_role",
+            "department",
+            "total_working_years",
+            "years_at_company",
+            "age",
+            "education_level",
+        ],
+        "burnout_score": [
+            "overtime_hours_per_week",
+            "work_mode",
+            "commute_minutes",
+            "manager_support_score",
+            "work_life_balance_score",
+            "business_travel_days_per_year",
+        ],
+        "engagement_score": [
+            "manager_support_score",
+            "burnout_score",
+            "salary_hike_pct",
+            "years_since_promotion",
+            "work_mode",
+            "work_life_balance_score",
+        ],
+    }
+
+    n_train = len(X_train)
+    combined = pd.concat([X_train, X_test], axis=0, ignore_index=True)
+    combined_gbdt, _, _ = cast_categoricals_for_gbdt(combined)
+
+    tr_res = pd.DataFrame(index=X_train.index)
+    te_res = pd.DataFrame(index=X_test.index)
+    kf = KFold(n_splits=n_splits, shuffle=True, random_state=random_state)
+
+    for target_feat, predictors in specs.items():
+        if target_feat not in combined_gbdt.columns:
+            continue
+        valid_preds = [c for c in predictors if c in combined_gbdt.columns and c != target_feat]
+        if not valid_preds:
+            continue
+
+        X_pred = combined_gbdt[valid_preds]
+        y_feat = combined_gbdt[target_feat].to_numpy(dtype=np.float64)
+        oof_hat = np.zeros(len(combined_gbdt), dtype=np.float64)
+
+        for tr_i, va_i in kf.split(X_pred):
+            reg = lgb.LGBMRegressor(
+                n_estimators=n_estimators,
+                learning_rate=0.05,
+                num_leaves=31,
+                subsample=0.8,
+                colsample_bytree=0.8,
+                random_state=random_state,
+                n_jobs=n_jobs,
+                verbose=-1,
+            )
+            reg.fit(X_pred.iloc[tr_i], y_feat[tr_i])
+            oof_hat[va_i] = reg.predict(X_pred.iloc[va_i])
+
+        resid = (y_feat - oof_hat).astype(np.float32)
+        tr_res[f"{target_feat}_struct_resid"] = resid[:n_train]
+        te_res[f"{target_feat}_struct_resid"] = resid[n_train:]
+
+    return tr_res, te_res
