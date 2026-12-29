@@ -31,11 +31,15 @@ All models were trained and evaluated on the exact same 5-fold Stratified CV spl
 
 | Rank | MLflow Run Name | Model Family | Feature Set | Stage | OOF ROC AUC | Fold Std | Fit Time (s) | MLflow Run ID |
 |---:|---|---|---|---|---:|---:|---:|---|
-| 1 | **`catboost_v1_engineered`** | CatBoost | `v1_engineered` | `feature_exp` | **0.835534** | 0.000497 | 538.7 | `5749e1e38d584e0498b8a19f032f245d` |
-| 2 | **`xgb_v1_engineered`** | XGBoost (`hist`) | `v1_engineered` | `feature_exp` | **0.835364** | 0.000455 | 54.7 | `ddf4d9c28062494eb691430c08c4cb58` |
-| 3 | **`lgbm_v0_raw`** | LightGBM | `v0_raw` | `baseline` | **0.835083** | 0.000471 | 34.6 | `0121cea2de46489d855dd4bcebe592f5` |
-| 4 | **`lgbm_v1_engineered`** | LightGBM | `v1_engineered` | `feature_exp` | **0.834611** | 0.000558 | 43.0 | `6fba2a815b9740749c28201c9ee400c2` |
-| 5 | **`logreg_v0_raw`** | Logistic Regression | `v0_raw` | `baseline` | **0.831048** | 0.000402 | 15.7 | `95e4ee016bec46a7ac83e4fa5caaeb60` |
+| 1 | **`catboost_v2_raw_d7`** | CatBoost (`depth=7`) | `v0_raw` | `v2_tuning` | **0.835706** | 0.000540 | 650.7 | `fb84bfaf...` |
+| 2 | **`xgb_v2_te_freq`** | XGBoost (`hist`, `max_bin=512`) | `v2_te_freq` | `v2_tuning` | **0.835546** | 0.000500 | 143.6 | `69bdb4e0...` |
+| 3 | **`catboost_v1_engineered`** | CatBoost (`depth=6`) | `v1_engineered` | `feature_exp` | **0.835534** | 0.000497 | 538.7 | `5749e1e3...` |
+| 4 | **`xgb_v1_engineered`** | XGBoost (`hist`) | `v1_engineered` | `feature_exp` | **0.835364** | 0.000455 | 54.7 | `ddf4d9c2...` |
+| 5 | **`lgbm_v2_te_freq`** | LightGBM (`max_bin=511`) | `v2_te_freq` | `v2_tuning` | **0.835323** | 0.000510 | 145.6 | `0cbb702a...` |
+| 6 | **`lgbm_v0_raw`** | LightGBM | `v0_raw` | `baseline` | **0.835083** | 0.000471 | 34.6 | `0121cea2...` |
+| 7 | **`lgbm_v1_engineered`** | LightGBM | `v1_engineered` | `feature_exp` | **0.834611** | 0.000558 | 43.0 | `6fba2a81...` |
+| 8 | **`pytorch_resnet_v2`** | PyTorch Tabular ResNet (MPS) | `v2_freq_group` | `deep_learning` | **0.833186** | 0.000450 | 222.4 | `c7b85ed6...` |
+| 9 | **`logreg_v0_raw`** | Logistic Regression | `v0_raw` | `baseline` | **0.831048** | 0.000402 | 15.7 | `95e4ee01...` |
 
 ---
 
