@@ -30,10 +30,22 @@ Thumbs.db
 # Kaggle datasets, processed data, and generated outputs (keep folders via .gitkeep; track small files in data/sample/)
 projects/*/data/raw/*
 !projects/*/data/raw/.gitkeep
+projects/*/data/interim/*
+!projects/*/data/interim/.gitkeep
 projects/*/data/processed/*
 !projects/*/data/processed/.gitkeep
+projects/*/data/external/*
+!projects/*/data/external/.gitkeep
 projects/*/data/output/*
 !projects/*/data/output/.gitkeep
+projects/*/models/*
+!projects/*/models/.gitkeep
+
+# MLflow local tracking stores & artifacts
+mlruns/
+mlartifacts/
+projects/*/mlruns/
+projects/*/mlartifacts/
 
 # Large data, model, and scratch artifacts
 *.zip

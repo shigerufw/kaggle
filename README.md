@@ -14,6 +14,7 @@ See [`projects/README.md`](projects/README.md) for full details and status.
 |---|---|---|---|
 | **911 Calls Exploration** | [`projects/911_calls_eda/`](projects/911_calls_eda/README.md) | Exploratory Data Analysis (EDA) | [Emergency - 911 Calls (Montgomery County, PA)](https://www.kaggle.com/datasets/mchirico/montcoalert) |
 | **Bulldozer Price Regression** | [`projects/bulldozer_price_regression/`](projects/bulldozer_price_regression/README.md) | Tabular Time-Series Regression (ML) | [Blue Book for Bulldozers](https://www.kaggle.com/c/bluebook-for-bulldozers) |
+| **Playground Series S6E12 — Employee Attrition** | [`projects/playground_series_s6e12_employee_attrition/`](projects/playground_series_s6e12_employee_attrition/README.md) | Binary Classification (ROC AUC) | [Playground Series S6E12](https://www.kaggle.com/competitions/playground-series-s6e12/overview) |
 
 ---
 
@@ -39,6 +40,7 @@ kaggle/
 │   │   └── README.md                           # Problem statement, dataset setup, methodology, and results
 │   ├── 911_calls_eda/                          # Emergency 911 calls exploratory data analysis
 │   ├── bulldozer_price_regression/             # Blue Book for Bulldozers sale-price regression ML
+│   ├── playground_series_s6e12_employee_attrition/ # Playground Series S6E12 binary classification
 │   └── README.md                               # Portfolio index of all projects
 ├── .gitignore
 ├── requirements.txt                            # Shared base Python data science & ML environment
