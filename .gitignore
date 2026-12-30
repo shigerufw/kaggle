@@ -36,6 +36,7 @@ projects/*/data/processed/*
 !projects/*/data/processed/.gitkeep
 projects/*/data/external/*
 !projects/*/data/external/.gitkeep
+projects/*/data/colab/
 projects/*/data/output/*
 !projects/*/data/output/.gitkeep
 projects/*/models/*

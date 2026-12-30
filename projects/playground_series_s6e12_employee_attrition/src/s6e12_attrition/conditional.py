@@ -52,6 +52,30 @@ def encode_fields(
     )
 
 
+def split_number_tokens(X: pd.DataFrame, order: Sequence[str] = DEFAULT_ORDER) -> pd.DataFrame:
+    """Split numbers into coarse and fine tokens, keeping each column's tokens adjacent.
+
+    ``7.6`` becomes ``7`` then ``6``; income 6472 becomes ``12`` (x500), ``9`` (x50), ``22``.
+    Rare exact values then share evidence with neighbours through the coarse token,
+    while the fine token still sees the exact value. The split is lossless.
+    """
+    out: dict[str, pd.Series] = {}
+    for col in order:
+        values = X[col]
+        if col == "monthly_income":
+            v = values.round().astype(int)
+            out[f"{col}__500"] = v // 500
+            out[f"{col}__50"] = v % 500 // 50
+            out[f"{col}__1"] = v % 50
+        elif pd.api.types.is_float_dtype(values):
+            tenths = (values * 10).round().astype(int)
+            out[f"{col}__int"] = tenths // 10
+            out[f"{col}__dec"] = tenths % 10
+        else:
+            out[col] = values
+    return pd.DataFrame(out, index=X.index)
+
+
 class _CausalBlock(nn.Module):
     """Causal self-attention plus a gated channel MLP, both modulated by the label."""
 

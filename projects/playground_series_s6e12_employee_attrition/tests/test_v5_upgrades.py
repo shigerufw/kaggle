@@ -12,6 +12,7 @@ from s6e12_attrition.conditional import (
     encode_fields,
     field_llr,
     fit_conditional_net,
+    split_number_tokens,
 )
 from s6e12_attrition.ensembling import run_ridge_logit_stacker, stack_gate
 from s6e12_attrition.hier_encoding import build_hier_inputs, hierarchical_te_fold
@@ -109,3 +110,25 @@ def test_conditional_net_is_causal_and_trains() -> None:
     )
     llr = field_llr(state, ids, scalars, np.arange(120, 180), cards, **kw)
     assert llr.shape == (60, len(order)) and np.isfinite(llr).all() and llr.std() > 0
+
+
+def test_split_number_tokens_is_lossless_and_keeps_order() -> None:
+    X, _ = _make_v3_synthetic_df(200)
+    order = ["burnout_score", "job_role", "monthly_income"]
+    tokens = split_number_tokens(X, order)
+    assert list(tokens.columns) == [
+        "burnout_score__int",
+        "burnout_score__dec",
+        "job_role",
+        "monthly_income__500",
+        "monthly_income__50",
+        "monthly_income__1",
+    ]
+    burnout = tokens["burnout_score__int"] + tokens["burnout_score__dec"] / 10
+    np.testing.assert_allclose(burnout, X["burnout_score"].round(1))
+    income = (
+        tokens["monthly_income__500"] * 500
+        + tokens["monthly_income__50"] * 50
+        + tokens["monthly_income__1"]
+    )
+    np.testing.assert_array_equal(income, X["monthly_income"].round().astype(int))

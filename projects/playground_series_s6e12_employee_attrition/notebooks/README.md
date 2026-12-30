@@ -19,6 +19,7 @@ Notebooks in this folder follow the CRISP-DM lifecycle and delegate reusable log
 | 13 | [`13_v5_nested_evidence_networks.ipynb`](13_v5_nested_evidence_networks.ipynb) | Experiment 3, part 1: ten networks that produce leak-free per-column evidence |
 | 14 | [`14_v5_evidence_fusion_models.ipynb`](14_v5_evidence_fusion_models.ipynb) | Experiment 3, part 2: linear and tree models on encodings + network evidence |
 | 15 | [`15_v5_ensemble_and_submission.ipynb`](15_v5_ensemble_and_submission.ipynb) | v5 ridge ensemble, checks, MLflow logging and `submission_ensemble.csv` |
+| 16 | [`16_v6_split_number_network_colab.ipynb`](16_v6_split_number_network_colab.ipynb) | v6 split-number network, **run on Google Colab**: trains more column orders, builds the ensemble and exports a Kaggle CSV plus results for the local project |
 
 **v5 run order:** 10, 11, 12, 13, 14, 15 (09 is independent). Keep PyTorch and LightGBM/XGBoost training in separate notebooks: on macOS, using both in one process crashes the kernel.
 
