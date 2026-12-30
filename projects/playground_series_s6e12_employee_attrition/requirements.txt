@@ -1,0 +1,17 @@
+# Project-specific dependencies beyond the repository root requirements.txt
+# Install with: pip install -r requirements.txt
+
+# Experiment tracking (MLflow)
+mlflow>=2.18
+
+# Gradient Boosted Decision Trees
+lightgbm>=4.5
+xgboost>=2.1
+catboost>=1.2
+
+# Deep learning (PyTorch tabular neural networks)
+torch>=2.5
+
+# Hyperparameter tuning & Kaggle CLI
+optuna>=4.0
+kaggle>=1.6
