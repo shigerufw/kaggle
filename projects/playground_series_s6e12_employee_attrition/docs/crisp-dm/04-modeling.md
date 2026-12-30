@@ -97,9 +97,9 @@ Trees and a linear model received the network's per-column evidence, produced by
 
 ---
 
-## 5. v6: Does Handling the Data Differently Help? (In Progress)
+## 5. v6: Does Handling the Data Differently Help?
 
-> **Notebook:** [`16_v6_split_number_network_colab.ipynb`](../../notebooks/16_v6_split_number_network_colab.ipynb), which trains on Google Colab
+> **Notebook:** [`16_v6_split_number_network_colab.ipynb`](../../notebooks/16_v6_split_number_network_colab.ipynb), which trains on Google Colab, and [`17_v6_ensemble_and_submission.ipynb`](../../notebooks/17_v6_ensemble_and_submission.ipynb), which checks the results
 
 ### 5.1 Trees: no treatment gave a real gain
 Each treatment was tested on the same 4-leaf LightGBM (one seed per run, all five folds). The best three were repeated on three seeds.
@@ -126,7 +126,22 @@ The v5 network treated each value, such as `7.6`, as its own token plus a rough 
 | Summed evidence, OOF AUC | 0.834348 | **0.835751** |
 | Weighted evidence, OOF AUC | 0.834451 | **0.835952** |
 
-Added to the v5 ensemble (penalty 30), it raises OOF AUC from `0.837049` to **`0.837199`**, with 5/5 folds up under both stacking seeds. More column orders are being trained on Colab; these figures use only the first.
+Added to the v5 ensemble (penalty 30), it raises OOF AUC from `0.837049` to **`0.837199`**, with 5/5 folds up under both stacking seeds. These figures use only the first column order.
+
+**Six column orders.** Colab trained five more. Each order makes different mistakes, so the average beats every single one:
+
+| Order added | Alone, OOF AUC | Average so far |
+|---|---:|---:|
+| `fwd` | 0.835750 | 0.835750 |
+| `rev` | 0.835784 | 0.836584 |
+| `s1` | 0.835514 | 0.836723 |
+| `s2` | 0.835625 | 0.836794 |
+| `s3` | 0.835586 | 0.836850 |
+| `s4` | 0.835427 | **0.836859** |
+
+The average is now our best single model, ahead of `lgbm_v5_hier` (`0.836773`). The sixth order added only `0.000009`, so more orders of this same network would add little.
+
+*Figure:* [`model_06_v6_column_orders.png`](../../reports/figures/model_06_v6_column_orders.png)
 
 ### 5.3 Averaging
 Training on all rows does not beat averaging the five fold models: the average won on all four folds tested. Ten LightGBMs with different encoding splits beat five sharing one split by roughly `0.00007` per fold.

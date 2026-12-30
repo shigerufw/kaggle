@@ -20,7 +20,8 @@ Notebooks in this folder follow the CRISP-DM lifecycle and delegate reusable log
 | 14 | [`14_v5_evidence_fusion_models.ipynb`](14_v5_evidence_fusion_models.ipynb) | Experiment 3, part 2: linear and tree models on encodings + network evidence |
 | 15 | [`15_v5_ensemble_and_submission.ipynb`](15_v5_ensemble_and_submission.ipynb) | v5 ridge ensemble, checks, MLflow logging and `submission_ensemble.csv` |
 | 16 | [`16_v6_split_number_network_colab.ipynb`](16_v6_split_number_network_colab.ipynb) | v6 split-number network, **run on Google Colab**: trains more column orders, builds the ensemble and exports a Kaggle CSV plus results for the local project |
+| 17 | [`17_v6_ensemble_and_submission.ipynb`](17_v6_ensemble_and_submission.ipynb) | Checks the Colab results, then builds the v6 ensemble, MLflow runs and `submission_ensemble.csv` |
 
-**v5 run order:** 10, 11, 12, 13, 14, 15 (09 is independent). Keep PyTorch and LightGBM/XGBoost training in separate notebooks: on macOS, using both in one process crashes the kernel.
+**v5 run order:** 10, 11, 12, 13, 14, 15 (09 is independent). **v6:** run 16 on Colab, copy its `colab_output` files into `data/colab/results/`, then run 17. Keep PyTorch and LightGBM/XGBoost training in separate notebooks: on macOS, using both in one process crashes the kernel.
 
 Notebook 09 needs the [original dataset](https://www.kaggle.com/datasets/uditjain13/employee-attrition-and-hr-analytics-2026) saved as `data/external/employee_attrition_hr_2026.csv`.
