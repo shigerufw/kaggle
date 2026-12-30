@@ -1,6 +1,6 @@
 # 06 — Ensembling, Submission & Next Iterations (CRISP-DM Phase 6)
 
-> **Current file: v6, OOF ROC AUC `0.837266`, not submitted yet.** See [section 5](#5-v6-ensemble-and-submission-current). Best public score so far: `0.83845` (v5, [section 4](#4-v5-ensemble-and-submission)). Sections 1-3 record v4 and are kept for history.
+> **Current version: v6, OOF ROC AUC `0.837266`, public leaderboard `0.83869`** (scored with the Colab export). See [section 5](#5-v6-ensemble-and-submission-current). Sections 1-3 record v4 and are kept for history.
 
 > **Source Notebook:** [`notebooks/05_ensembling_and_submission.ipynb`](../../notebooks/05_ensembling_and_submission.ipynb)  
 > **Reusable Module:** [`src/s6e12_attrition/submission.py`](../../src/s6e12_attrition/submission.py)  
@@ -106,4 +106,11 @@ The file exported by Colab includes `condnet_v6_head`. It ranks the test rows al
 
 **File checks:** 299,867 rows, IDs match the sample, all probabilities within 0-1, mean `0.17801` against a training rate of `0.17792`. `submission_ensemble.csv` now holds v6; v5 is kept as `submission_ensemble_v5.csv`.
 
-**Public leaderboard:** not submitted yet. Public scores have been `0.0012` to `0.0014` above OOF, which suggests roughly `0.8385` to `0.8387`.
+**Public leaderboard (submitted 2026-12-30):** `0.83869`, a new personal best. The submitted file is the Colab export, which includes `condnet_v6_head`. The local 19-model file has not been submitted and should score almost the same.
+
+| | v5 | v6 (Colab export) | Gain |
+|---|---:|---:|---:|
+| Public score | 0.83845 | **0.83869** | +0.00024 |
+| OOF ROC AUC | 0.837049 | **0.837281** | +0.00023 |
+
+The public gain matches the OOF gain, so OOF remains a reliable guide for choosing models.

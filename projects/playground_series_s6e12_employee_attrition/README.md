@@ -6,7 +6,7 @@
 > **Task Type:** Binary Classification (Tabular ML)  
 > **Evaluation Metric:** **ROC AUC** (Area Under the Receiver Operating Characteristic Curve)
 
-> **Current result (v6):** OOF ROC AUC **0.837266** with 19 of our own models, not submitted yet. Best public score so far: **0.83845** (v5). Details in [06 - Submission](docs/crisp-dm/06-submission-and-deployment.md#5-v6-ensemble-and-submission-current).
+> **Current result (v6):** OOF ROC AUC **0.837266** with 19 of our own models. Best public score: **0.83869** (v6, Colab export). Details in [06 - Submission](docs/crisp-dm/06-submission-and-deployment.md#5-v6-ensemble-and-submission-current).
 
 ---
 
