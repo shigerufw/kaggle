@@ -232,3 +232,89 @@ def run_gbdt_meta_stacker(
         oof_roc_auc=float(roc_auc_score(y, stack_oof)),
         fold_scores=fold_scores,
     )
+
+
+def _fit_ridge_logit(Z: np.ndarray, y: np.ndarray, l2: float, n_iter: int = 8) -> np.ndarray:
+    """Newton solver for L2 logistic regression; last column is the free intercept."""
+    w = np.zeros(Z.shape[1])
+    w[-1] = logit(y.mean())
+    pen = np.eye(Z.shape[1]) * l2
+    pen[-1, -1] = 0.0
+    for _ in range(n_iter):
+        p = expit(Z @ w)
+        hess = (Z * (p * (1 - p))[:, None]).T @ Z + pen
+        w -= np.linalg.solve(hess, Z.T @ (p - y) + pen @ w)
+    return w
+
+
+def run_ridge_logit_stacker(
+    oof_dict: dict[str, np.ndarray],
+    test_dict: dict[str, np.ndarray] | None,
+    y: np.ndarray,
+    *,
+    l2: float = 300.0,
+    n_splits: int = N_SPLITS,
+    random_state: int = RANDOM_STATE,
+) -> MetaStackResult:
+    """Cross-fitted ridge logistic stack on standardized model logits."""
+    names = list(oof_dict)
+    eps = 1e-6
+    M = np.column_stack([logit(np.clip(oof_dict[k], eps, 1 - eps)) for k in names])
+    mu, sd = M.mean(0), M.std(0)
+    Z = np.c_[(M - mu) / sd, np.ones(len(M))]
+    Zt = None
+    if test_dict is not None:
+        T = np.column_stack([logit(np.clip(test_dict[k], eps, 1 - eps)) for k in names])
+        Zt = np.c_[(T - mu) / sd, np.ones(len(T))]
+
+    oof = np.zeros(len(y))
+    test_logit = np.zeros(0 if Zt is None else len(Zt))
+    scores, coefs = [], []
+    for tr, va in make_stratified_kfold(n_splits, random_state).split(Z, y):
+        w = _fit_ridge_logit(Z[tr], y[tr], l2)
+        oof[va] = expit(Z[va] @ w)
+        scores.append(float(roc_auc_score(y[va], oof[va])))
+        coefs.append(w[:-1])
+        if Zt is not None:
+            test_logit += Zt @ w / n_splits
+    return MetaStackResult(
+        oof_probs=oof,
+        test_probs=expit(test_logit),
+        oof_roc_auc=float(roc_auc_score(y, oof)),
+        fold_scores=scores,
+        feature_weights=dict(zip(names, np.mean(coefs, axis=0).tolist())),
+    )
+
+
+def stack_gate(
+    base: dict[str, np.ndarray],
+    candidate: dict[str, np.ndarray],
+    y: np.ndarray,
+    *,
+    min_gain: float = 2e-5,
+    min_folds: int = 4,
+    seeds: tuple[int, ...] = (42, 7),
+    l2: float = 300.0,
+) -> tuple[bool, pd.DataFrame]:
+    """v5 promotion gate: stack gain under every meta seed and in most canonical folds."""
+    rows = []
+    folds = [va for _, va in make_stratified_kfold().split(np.zeros(len(y)), y)]
+    for seed in seeds:
+        a = run_ridge_logit_stacker(base, None, y, l2=l2, random_state=seed)
+        b = run_ridge_logit_stacker({**base, **candidate}, None, y, l2=l2, random_state=seed)
+        up = sum(
+            roc_auc_score(y[f], b.oof_probs[f]) > roc_auc_score(y[f], a.oof_probs[f])
+            for f in folds
+        )
+        rows.append(
+            {
+                "meta_seed": seed,
+                "before": a.oof_roc_auc,
+                "after": b.oof_roc_auc,
+                "gain": b.oof_roc_auc - a.oof_roc_auc,
+                "folds_up": up,
+            }
+        )
+    table = pd.DataFrame(rows)
+    passed = bool((table["gain"] >= min_gain).all() and (table["folds_up"] >= min_folds).all())
+    return passed, table

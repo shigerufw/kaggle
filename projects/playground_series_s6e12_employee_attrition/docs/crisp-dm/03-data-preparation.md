@@ -102,3 +102,39 @@ High univariate AUC or residual correlation does **not** automatically guarantee
 | 3 | 559,751 | 139,938 | 0.17792 | 0.17792 |
 | 4 | 559,751 | 139,938 | 0.17792 | 0.17792 |
 | 5 | 559,752 | 139,937 | 0.17792 | 0.17792 |
+
+---
+
+## 5. v5 Preprocessing
+
+> **Modules:** [`hier_encoding.py`](../../src/s6e12_attrition/hier_encoding.py), [`staircase.py`](../../src/s6e12_attrition/staircase.py), [`conditional.py`](../../src/s6e12_attrition/conditional.py)
+
+### 5.1 Hierarchical target encoding (trees and linear models)
+
+v3 encoded only `monthly_income`. v5 encodes all 27 columns and 7 pairs, shrinking in two steps:
+
+```text
+rate(bin)   = (leavers in bin + 50 * prior)       / (rows in bin + 50)
+rate(value) = (leavers at value + 40 * rate(bin)) / (rows at value + 40)
+feature     = log(rate(value) / (1 - rate(value)))
+```
+
+A rare value moves toward similar values instead of the overall average. With 4-leaf LightGBM, the encoded and digit features raised fold 1 from `0.836118` to `0.836715`.
+
+### 5.2 Digit features
+
+Each decimal column also provides its integer part and tenths digit, and two flags mark the generator limits from Phase 2.
+
+### 5.3 Leakage fix: nested GLM scores
+
+`staircase_glm_logit` in v3 reused ordinary out-of-fold predictions as a feature. Training rows were scored by GLMs that had seen the validation fold's labels, while validation rows were not. v5 scores training rows with inner folds only.
+
+### 5.4 Field tokens (conditional network)
+
+Each column becomes a category index plus its standardized value. `monthly_income` is grouped in steps of 100. Columns are ordered as in the generator: context first, then overtime and manager support, then burnout, work-life balance and engagement.
+
+### 5.5 Leakage rules added in v5
+
+- Anything fitted with labels is fitted inside the outer training part, with inner folds for training rows.
+- Tree counts are fixed in advance. The validation fold never decides when to stop.
+- Tests flip every validation label and confirm that no encoded or GLM feature changes.

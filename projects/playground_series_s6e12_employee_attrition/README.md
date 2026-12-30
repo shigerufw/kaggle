@@ -6,6 +6,8 @@
 > **Task Type:** Binary Classification (Tabular ML)  
 > **Evaluation Metric:** **ROC AUC** (Area Under the Receiver Operating Characteristic Curve)
 
+> **Current result (v5):** OOF ROC AUC **0.837049** with 18 of our own models. Details in [06 - Submission](docs/crisp-dm/06-submission-and-deployment.md#4-v5-ensemble-and-submission-current).
+
 ---
 
 ## 1. Problem Definition
@@ -46,6 +48,11 @@ playground_series_s6e12_employee_attrition/
 │       ├── features.py       # Leak-free feature engineering & target helpers
 │       ├── preprocessing.py  # ColumnTransformer & Stratified K-Fold utilities
 │       ├── tracking.py       # MLflow experiment setup, run logging & best-run queries
+│       ├── hier_encoding.py  # v5 nested hierarchical target encoding & digit features
+│       ├── staircase.py      # Sparse staircase GLM and its nested (leak-free) version
+│       ├── conditional.py    # v5 conditional-likelihood network p(record | attrition)
+│       ├── neural.py         # PyTorch tabular ResNet / TabM
+│       ├── ensembling.py     # Ridge logit stacker, stack gate, hill climbing
 │       ├── modeling.py       # Stratified CV runner, GBDT benchmarks & MLflow logging
 │       ├── evaluation.py     # ROC-AUC, PR-AUC, calibration & subgroup diagnostics
 │       └── submission.py     # Validated Kaggle submission CSV export
@@ -100,3 +107,5 @@ ruff check src/ tests/
 | 4. Modeling (MLflow) | [`docs/crisp-dm/04-modeling.md`](docs/crisp-dm/04-modeling.md) | [`notebooks/03_modeling_mlflow.ipynb`](notebooks/03_modeling_mlflow.ipynb) |
 | 5. Evaluation | [`docs/crisp-dm/05-evaluation.md`](docs/crisp-dm/05-evaluation.md) | [`notebooks/04_evaluation_and_error_analysis.ipynb`](notebooks/04_evaluation_and_error_analysis.ipynb) |
 | 6. Submission & Deployment | [`docs/crisp-dm/06-submission-and-deployment.md`](docs/crisp-dm/06-submission-and-deployment.md) | [`notebooks/05_ensembling_and_submission.ipynb`](notebooks/05_ensembling_and_submission.ipynb) |
+
+The v5 experiments are in notebooks 09-15. See the [notebook index](notebooks/README.md) for the run order.
