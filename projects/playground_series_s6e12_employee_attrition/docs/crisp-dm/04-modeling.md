@@ -94,3 +94,39 @@ A small causal transformer learns how each column depends on earlier columns and
 Trees and a linear model received the network's per-column evidence, produced by ten extra networks so that it stayed leak-free. The gain was `+0.000019`, just under the `+0.00002` rule set beforehand, so these models were left out.
 
 *Figures:* [`model_03_v5_single_models.png`](../../reports/figures/model_03_v5_single_models.png), [`model_04_v5_conditional_evidence.png`](../../reports/figures/model_04_v5_conditional_evidence.png)
+
+---
+
+## 5. v6: Does Handling the Data Differently Help? (In Progress)
+
+> **Notebook:** [`16_v6_split_number_network_colab.ipynb`](../../notebooks/16_v6_split_number_network_colab.ipynb), which trains on Google Colab
+
+### 5.1 Trees: no treatment gave a real gain
+Each treatment was tested on the same 4-leaf LightGBM (one seed per run, all five folds). The best three were repeated on three seeds.
+
+| Treatment | Change in OOF AUC | Seeds |
+|---|---:|---:|
+| Value frequency | `+0.000017` | 3 |
+| Heavier shrinkage (`m_value=200`) | `+0.000015` | 3 |
+| Overlapping bin sizes | `-0.000005` | 3 |
+| The three above together | `-0.000009` | 3 |
+| Drop three weak columns | `-0.000027` | 1 |
+| Residuals from the generator equations | `-0.000060` | 1 |
+| Lighter shrinkage (`m_value=10`) | `-0.000092` | 1 |
+| Encode last digits | `-0.000103` | 1 |
+| Encode 78 pairs of the top columns | `-0.000566` | 1 |
+
+The seed alone moves the score by up to `0.00009`, so none of these is adopted. Two related checks also found nothing: a scan of the v5 ensemble's errors over every column and all 351 column pairs, and neighbour smoothing (tested on 20,480 rows).
+
+### 5.2 Network: splitting numbers into digits helps
+The v5 network treated each value, such as `7.6`, as its own token plus a rough size. `split_number_tokens` splits it into `7` and `6` without losing information, so similar values share what is learned.
+
+| | v5 network | Split numbers (one column order) |
+|---|---:|---:|
+| Summed evidence, OOF AUC | 0.834348 | **0.835751** |
+| Weighted evidence, OOF AUC | 0.834451 | **0.835952** |
+
+Added to the v5 ensemble (penalty 30), it raises OOF AUC from `0.837049` to **`0.837199`**, with 5/5 folds up under both stacking seeds. More column orders are being trained on Colab; these figures use only the first.
+
+### 5.3 Averaging
+Training on all rows does not beat averaging the five fold models: the average won on all four folds tested. Ten LightGBMs with different encoding splits beat five sharing one split by roughly `0.00007` per fold.
