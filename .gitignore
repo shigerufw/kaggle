@@ -65,10 +65,13 @@ catboost_info/
 *.sqlite3
 *.log
 
-# Local agentic layer (kept local, not tracked in Git)
+# Local agentic layer (kept local at root and inside projects/*/, not tracked in Git)
 .agent/
 .agents/
+projects/*/.agent/
+projects/*/.agents/
 AGENTS.md
+projects/*/AGENTS.md
 GEMINI.md
 CLAUDE.md
 .claude/
