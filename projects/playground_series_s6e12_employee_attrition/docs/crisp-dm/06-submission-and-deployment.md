@@ -1,6 +1,6 @@
 # 06 — Ensembling, Submission & Next Iterations (CRISP-DM Phase 6)
 
-> **Current submission: v5, OOF ROC AUC `0.837049`.** See [section 4](#4-v5-ensemble-and-submission-current). Sections 1-3 record v4 and are kept for history.
+> **Current submission: v5, OOF ROC AUC `0.837049`, public leaderboard `0.83845`.** See [section 4](#4-v5-ensemble-and-submission-current). Sections 1-3 record v4 and are kept for history.
 
 > **Source Notebook:** [`notebooks/05_ensembling_and_submission.ipynb`](../../notebooks/05_ensembling_and_submission.ipynb)  
 > **Reusable Module:** [`src/s6e12_attrition/submission.py`](../../src/s6e12_attrition/submission.py)  
@@ -64,6 +64,15 @@ A ridge logistic regression combines the logits of 18 of our own models: 11 earl
 | **Final, with tuned penalty (18 models)** | **0.837049** | | | |
 
 **File checks:** 299,867 rows, IDs match the sample, all probabilities within 0-1, mean `0.17803` against a training rate of `0.17792`. The previous file is kept as `data/output/submission_ensemble_v4.csv`.
+
+**Public leaderboard (submitted 2026-12-30):** `0.83845`, a new personal best, rank 1318 at the time of submission.
+
+| | Previous best | v5 | Gain |
+|---|---:|---:|---:|
+| Public score | 0.83816 | **0.83845** | +0.00029 |
+| OOF ROC AUC (v4 vs v5) | 0.836719 | **0.837049** | +0.00033 |
+
+The public gain is close to the OOF gain, which is consistent with the improvement being real. It is one score on a noisy subset, so keep choosing submissions by OOF. The OOF row assumes the previous best was the v4 file; Kaggle's message does not name it.
 
 ### 4.1 About the 0.85 goal
 
