@@ -148,3 +148,129 @@ def cast_categoricals_for_gbdt(
             X_tr[col] = X_tr[col].astype(str).astype("category")
 
     return X_tr, X_te, cat_cols
+
+
+def add_frequency_and_group_features(
+    X_train: pd.DataFrame,
+    X_test: pd.DataFrame,
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Add transductive frequency counts and group-relative deviations (train+test).
+
+    Frequency and unsupervised group means use only feature values (never target),
+    which is standard and leak-free in Kaggle Playground Series competitions.
+    """
+    n_train = len(X_train)
+    combined = pd.concat([X_train, X_test], axis=0, ignore_index=True)
+
+    # 1. Frequency encoding for discrete/high-signal columns
+    freq_cols = [
+        c
+        for c in [
+            "age",
+            "job_level",
+            "monthly_income",
+            "stock_option_level",
+            "salary_hike_pct",
+            "years_at_company",
+            "years_since_promotion",
+            "commute_minutes",
+            "overtime_hours_per_week",
+            "manager_support_score",
+            "burnout_score",
+            "engagement_score",
+            "work_life_balance_score",
+            "perceived_ai_job_risk",
+            "department",
+            "job_role",
+            "work_mode",
+        ]
+        if c in combined.columns
+    ]
+    for col in freq_cols:
+        counts = combined[col].value_counts()
+        combined[f"{col}_freq"] = combined[col].map(counts).astype("float32") / len(combined)
+
+    # 2. Group-relative deviations (how an employee compares to peers in same role/work_mode)
+    group_specs = [
+        ("job_role", ["monthly_income", "burnout_score", "engagement_score", "overtime_hours_per_week"]),
+        ("work_mode", ["burnout_score", "engagement_score", "commute_minutes", "work_life_balance_score"]),
+        ("job_level", ["monthly_income", "salary_hike_pct", "years_at_company"]),
+    ]
+    for grp_col, val_cols in group_specs:
+        if grp_col not in combined.columns:
+            continue
+        for val_col in val_cols:
+            if val_col not in combined.columns:
+                continue
+            grp_mean = combined.groupby(grp_col, observed=False)[val_col].transform("mean")
+            combined[f"{val_col}_diff_by_{grp_col}"] = (combined[val_col] - grp_mean).astype("float32")
+
+    return combined.iloc[:n_train].copy(), combined.iloc[n_train:].reset_index(drop=True).copy()
+
+
+def compute_oof_target_encoding(
+    X_tr: pd.DataFrame,
+    y_tr: pd.Series,
+    X_va: pd.DataFrame,
+    X_te: pd.DataFrame,
+    *,
+    cols: list[str],
+    pair_cols: list[tuple[str, str]] | None = None,
+    smoothing: float = 20.0,
+    n_inner_splits: int = 5,
+    random_state: int = 42,
+) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    """Compute leak-free smoothed Out-of-Fold Target Encoding inside a CV fold."""
+    from sklearn.model_selection import StratifiedKFold
+
+    tr_out = X_tr.copy()
+    va_out = X_va.copy()
+    te_out = X_te.copy()
+
+    global_mean = float(y_tr.mean())
+    inner_skf = StratifiedKFold(n_splits=n_inner_splits, shuffle=True, random_state=random_state)
+
+    def _encode_series(
+        s_tr: pd.Series,
+        s_va: pd.Series,
+        s_te: pd.Series,
+        col_name: str,
+    ) -> None:
+        oof_te = np.full(len(s_tr), global_mean, dtype=np.float32)
+        for in_tr_idx, in_va_idx in inner_skf.split(s_tr, y_tr):
+            stats = (
+                pd.DataFrame({"k": s_tr.iloc[in_tr_idx].values, "y": y_tr.iloc[in_tr_idx].values})
+                .groupby("k", observed=False)["y"]
+                .agg(["sum", "count"])
+            )
+            smooth_map = (stats["sum"] + smoothing * global_mean) / (stats["count"] + smoothing)
+            oof_te[in_va_idx] = s_tr.iloc[in_va_idx].map(smooth_map).fillna(global_mean).to_numpy(dtype=np.float32)
+
+        full_stats = (
+            pd.DataFrame({"k": s_tr.values, "y": y_tr.values})
+            .groupby("k", observed=False)["y"]
+            .agg(["sum", "count"])
+        )
+        full_map = (full_stats["sum"] + smoothing * global_mean) / (full_stats["count"] + smoothing)
+
+        tr_out[col_name] = oof_te
+        va_out[col_name] = s_va.map(full_map).fillna(global_mean).to_numpy(dtype=np.float32)
+        te_out[col_name] = s_te.map(full_map).fillna(global_mean).to_numpy(dtype=np.float32)
+
+    for col in cols:
+        if col in X_tr.columns:
+            _encode_series(
+                X_tr[col].astype(str),
+                X_va[col].astype(str),
+                X_te[col].astype(str),
+                f"te_{col}",
+            )
+
+    for c1, c2 in pair_cols or []:
+        if c1 in X_tr.columns and c2 in X_tr.columns:
+            k_tr = X_tr[c1].astype(str) + "_" + X_tr[c2].astype(str)
+            k_va = X_va[c1].astype(str) + "_" + X_va[c2].astype(str)
+            k_te = X_te[c1].astype(str) + "_" + X_te[c2].astype(str)
+            _encode_series(k_tr, k_va, k_te, f"te_{c1}_x_{c2}")
+
+    return tr_out, va_out, te_out

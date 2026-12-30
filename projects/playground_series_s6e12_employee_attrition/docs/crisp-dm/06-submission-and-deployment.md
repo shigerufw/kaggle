@@ -6,17 +6,20 @@
 
 ---
 
-## 1. OOF Ensembling Results
+## 1. OOF Ensembling Results (v2 — 9 Models incl. PyTorch Tabular ResNet)
 
-Blending all 5 MLflow-tracked models (`catboost_v1_engineered`, `xgb_v1_engineered`, `lgbm_v0_raw`, `lgbm_v1_engineered`, `logreg_v0_raw`):
+Blending & stacking all 9 MLflow-tracked models (v1 GBDTs, v2 tuned GBDTs with OOF TE, and PyTorch Tabular ResNet):
 
-| Strategy | OOF ROC AUC | Gain vs. Best Single Model (`0.835534`) |
+| Strategy | OOF ROC AUC | Gain vs. v1 Ensemble (`0.83555`) |
 |---|---:|---:|
-| **Equal-weight probability blend** *(selected)* | **0.83555** | `+0.00002` |
-| Equal-weight rank average | 0.83553 | `~0.00000` |
-| SLSQP probability blend | 0.83555 | `+0.00002` |
+| **Logit Meta-Stacker (5-fold CV)** *(selected)* | **0.836122** | **`+0.00057`** |
+| Equal-weight probability blend | 0.83586 | `+0.00031` |
+| Nelder-Mead logit blend | 0.83586 | `+0.00031` |
+| Equal-weight rank average | 0.83585 | `+0.00030` |
 
-- **Logged MLflow Run:** `ensemble_equal_prob_blend` (`run_id=84962ecb194d43d29ee272a8911cbd95`, `stage=ensemble`)
+- **Logged MLflow Run:** `ensemble_logit_meta_stacker` (`run_id=22be0e4fdcf64538953d96e1c2269a22`, `stage=ensemble`)
+- **Top positive meta-stacker coefficients:** `catboost_v2_raw_d7` (`+0.3090`), `xgb_v2_te_freq` (`+0.2118`), `catboost_v1_engineered` (`+0.2111`), `lgbm_v2_te_freq` (`+0.1327`), `xgb_v1_engineered` (`+0.1308`), `lgbm_v0_raw` (`+0.1285`), and **`pytorch_resnet_v2` (`+0.0259`)** — confirming genuine non-tree diversity from PyTorch.
+- **v1 Public LB benchmark:** `0.83676` (from `0.83555` OOF). The updated `data/output/submission_ensemble.csv` (`0.83612` OOF) is ready to submit to Kaggle.
 
 ---
 
