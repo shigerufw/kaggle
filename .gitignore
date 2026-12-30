@@ -46,6 +46,7 @@ mlruns/
 mlartifacts/
 projects/*/mlruns/
 projects/*/mlartifacts/
+catboost_info/
 
 # Large data, model, and scratch artifacts
 *.zip
