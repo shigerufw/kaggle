@@ -29,17 +29,24 @@ Every run automatically records:
 
 All models were trained and evaluated on the exact same 5-fold Stratified CV splits (`n = 699,689`):
 
-| Rank | MLflow Run Name | Model Family | Feature Set | Stage | OOF ROC AUC | Fold Std | Fit Time (s) | MLflow Run ID |
-|---:|---|---|---|---|---:|---:|---:|---|
-| 1 | **`catboost_v2_raw_d7`** | CatBoost (`depth=7`) | `v0_raw` | `v2_tuning` | **0.835706** | 0.000540 | 650.7 | `fb84bfaf...` |
-| 2 | **`xgb_v2_te_freq`** | XGBoost (`hist`, `max_bin=512`) | `v2_te_freq` | `v2_tuning` | **0.835546** | 0.000500 | 143.6 | `69bdb4e0...` |
-| 3 | **`catboost_v1_engineered`** | CatBoost (`depth=6`) | `v1_engineered` | `feature_exp` | **0.835534** | 0.000497 | 538.7 | `5749e1e3...` |
-| 4 | **`xgb_v1_engineered`** | XGBoost (`hist`) | `v1_engineered` | `feature_exp` | **0.835364** | 0.000455 | 54.7 | `ddf4d9c2...` |
-| 5 | **`lgbm_v2_te_freq`** | LightGBM (`max_bin=511`) | `v2_te_freq` | `v2_tuning` | **0.835323** | 0.000510 | 145.6 | `0cbb702a...` |
-| 6 | **`lgbm_v0_raw`** | LightGBM | `v0_raw` | `baseline` | **0.835083** | 0.000471 | 34.6 | `0121cea2...` |
-| 7 | **`lgbm_v1_engineered`** | LightGBM | `v1_engineered` | `feature_exp` | **0.834611** | 0.000558 | 43.0 | `6fba2a81...` |
-| 8 | **`pytorch_resnet_v2`** | PyTorch Tabular ResNet (MPS) | `v2_freq_group` | `deep_learning` | **0.833186** | 0.000450 | 222.4 | `c7b85ed6...` |
-| 9 | **`logreg_v0_raw`** | Logistic Regression | `v0_raw` | `baseline` | **0.831048** | 0.000402 | 15.7 | `95e4ee01...` |
+| Rank | MLflow Run Name | Model Family | Feature Set | Stage | OOF ROC AUC | Fit Time (s) |
+|---:|---|---|---|---|---:|---:|
+| 1 | **`lgbm_v3_gen_shallow`** | LightGBM (`leaves=31`, `max_bin=511`) | `v3_gen_struct_staircase` | `v3_tuning` | **0.836153** | 63.6 |
+| 2 | **`xgb_v3_gen_d6`** | XGBoost (`hist`, `depth=6`) | `v3_gen_struct_staircase` | `v3_tuning` | **0.836119** | 84.1 |
+| 3 | **`xgb_v3_gen_d4`** | XGBoost (`hist`, `depth=4`) | `v3_gen_struct_staircase` | `v3_tuning` | **0.836115** | 118.5 |
+| 4 | **`lgbm_v3_extratrees`** | LightGBM (`extra_trees=True`) | `v3_gen_struct_staircase` | `v3_tuning` | **0.836029** | 92.3 |
+| 5 | **`catboost_v3_dual_ctr`** | CatBoost (`depth=6`, dual string CTRs) | `v3_dual_ctr` | `v3_tuning` | **0.835976** | 880.4 |
+| 6 | **`catboost_v2_raw_d7`** | CatBoost (`depth=7`) | `v0_raw` | `v2_tuning` | **0.835706** | 650.7 |
+| 7 | **`xgb_v2_te_freq`** | XGBoost (`hist`, `max_bin=512`) | `v2_te_freq` | `v2_tuning` | **0.835546** | 143.6 |
+| 8 | **`catboost_v1_engineered`** | CatBoost (`depth=6`) | `v1_engineered` | `feature_exp` | **0.835534** | 538.7 |
+| 9 | **`xgb_v1_engineered`** | XGBoost (`hist`) | `v1_engineered` | `feature_exp` | **0.835364** | 54.7 |
+| 10 | **`lgbm_v2_te_freq`** | LightGBM (`max_bin=511`) | `v2_te_freq` | `v2_tuning` | **0.835323** | 145.6 |
+| 11 | **`staircase_ohe_glm_v3`** | Sparse OHE Staircase GLM | `v3_staircase_tokens` | `v3_staircase` | **0.835321** | 35.0 |
+| 12 | **`lgbm_v0_raw`** | LightGBM | `v0_raw` | `baseline` | **0.835083** | 34.6 |
+| 13 | **`pytorch_tabm_v3`** | PyTorch TabM Multi-Head ResNet (MPS) | `v3_discrete_tokens_gen` | `deep_learning` | **0.835072** | 710.9 |
+| 14 | **`lgbm_v1_engineered`** | LightGBM | `v1_engineered` | `feature_exp` | **0.834611** | 43.0 |
+| 15 | **`pytorch_resnet_v2`** | PyTorch Tabular ResNet (MPS) | `v2_freq_group` | `deep_learning` | **0.833186** | 222.4 |
+| 16 | **`logreg_v0_raw`** | Logistic Regression | `v0_raw` | `baseline` | **0.831048** | 15.7 |
 
 ---
 
