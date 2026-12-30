@@ -89,3 +89,47 @@ def run_staircase_ohe_glm_cv(
         fit_time_sec=elapsed,
         n_ohe_features=n_ohe,
     )
+
+
+def nested_staircase_logits_fold(
+    X_train_raw: pd.DataFrame,
+    y: pd.Series,
+    X_test_raw: pd.DataFrame,
+    tr_idx: np.ndarray,
+    va_idx: np.ndarray,
+    *,
+    c_reg: float = 0.05,
+    min_frequency: int = 10,
+    max_iter: int = 400,
+    n_inner_splits: int = 5,
+    random_state: int = 7,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """GLM logits for one outer fold that never expose validation labels.
+
+    Reusing plain 5-fold OOF logits as a feature lets training rows be scored by
+    GLMs fitted on the validation fold. Here training rows are scored by inner-fold
+    GLMs, and validation/test rows by a GLM fitted on the outer training part only.
+    """
+    from sklearn.model_selection import StratifiedKFold
+
+    y_arr = np.asarray(y)
+    tok = build_staircase_token_frame(X_train_raw)
+    tok_te = build_staircase_token_frame(X_test_raw)
+
+    def _fit(idx: np.ndarray) -> tuple[OneHotEncoder, LogisticRegression]:
+        ohe = OneHotEncoder(handle_unknown="ignore", min_frequency=min_frequency)
+        clf = LogisticRegression(C=c_reg, solver="lbfgs", max_iter=max_iter)
+        clf.fit(ohe.fit_transform(tok.iloc[idx]), y_arr[idx])
+        return ohe, clf
+
+    tr_logit = np.zeros(len(tr_idx))
+    inner = StratifiedKFold(n_inner_splits, shuffle=True, random_state=random_state)
+    for i, j in inner.split(tr_idx, y_arr[tr_idx]):
+        ohe, clf = _fit(tr_idx[i])
+        tr_logit[j] = clf.decision_function(ohe.transform(tok.iloc[tr_idx[j]]))
+    ohe, clf = _fit(tr_idx)
+    return (
+        tr_logit,
+        clf.decision_function(ohe.transform(tok.iloc[va_idx])),
+        clf.decision_function(ohe.transform(tok_te)),
+    )

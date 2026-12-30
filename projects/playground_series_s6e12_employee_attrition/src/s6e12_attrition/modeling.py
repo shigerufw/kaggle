@@ -3,15 +3,18 @@
 from __future__ import annotations
 
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 import numpy as np
 import pandas as pd
+from scipy.special import expit
 from sklearn.base import clone
 from sklearn.metrics import roc_auc_score
 
-from s6e12_attrition.config import N_SPLITS, RANDOM_STATE
+from s6e12_attrition.config import N_SPLITS, OUTPUT_DATA_DIR, RANDOM_STATE
 from s6e12_attrition.preprocessing import make_stratified_kfold
 from s6e12_attrition.tracking import log_cv_results, start_experiment_run
 
@@ -100,3 +103,61 @@ def run_stratified_cv(
         fit_time_sec=elapsed,
         mlflow_run_id=run_id,
     )
+
+
+FoldPredictor = Callable[[int, np.ndarray, np.ndarray], tuple[np.ndarray, np.ndarray]]
+
+
+def run_fold_predictor_cv(
+    predict_fold: FoldPredictor,
+    y: np.ndarray,
+    n_test: int,
+    *,
+    run_name: str,
+    model_family: str,
+    feature_set: str,
+    stage: str,
+    params: dict[str, Any] | None = None,
+    output_dir: Path = OUTPUT_DATA_DIR,
+    log_to_mlflow: bool = True,
+) -> CVResult:
+    """Run canonical CV where ``predict_fold(fold, tr, va)`` returns (va, test) logits.
+
+    The callback never receives a validation score, so it cannot early-stop on the
+    validation fold. Test logits are averaged over folds, and probabilities are saved
+    as ``oof_<run_name>.npy`` / ``test_<run_name>.npy``.
+    """
+    y = np.asarray(y)
+    oof, test = np.zeros(len(y)), np.zeros(n_test)
+    scores: list[float] = []
+    start = time.perf_counter()
+    folds = list(make_stratified_kfold().split(np.zeros(len(y)), y))
+    for fold, (tr_idx, va_idx) in enumerate(folds):
+        va_logit, te_logit = predict_fold(fold, tr_idx, va_idx)
+        oof[va_idx] = expit(va_logit)
+        test += te_logit / len(folds)
+        scores.append(float(roc_auc_score(y[va_idx], va_logit)))
+        print(f"[{run_name}] fold {fold + 1} AUC {scores[-1]:.6f}", flush=True)
+    elapsed = time.perf_counter() - start
+    test = expit(test)
+    auc = float(roc_auc_score(y, oof))
+    output_dir.mkdir(parents=True, exist_ok=True)
+    paths = [output_dir / f"oof_{run_name}.npy", output_dir / f"test_{run_name}.npy"]
+    np.save(paths[0], oof)
+    np.save(paths[1], test)
+
+    run_id: str | None = None
+    if log_to_mlflow:
+        with start_experiment_run(
+            run_name=run_name, stage=stage, feature_set=feature_set, model_family=model_family
+        ) as run:
+            log_cv_results(
+                oof_roc_auc=auc,
+                fold_scores=scores,
+                fit_time_sec=elapsed,
+                params=params,
+                artifacts=paths,
+            )
+            run_id = run.info.run_id
+    print(f"[{run_name}] OOF {auc:.6f} in {elapsed:.0f}s | MLflow {run_id}", flush=True)
+    return CVResult(oof, test, scores, auc, elapsed, run_id)
