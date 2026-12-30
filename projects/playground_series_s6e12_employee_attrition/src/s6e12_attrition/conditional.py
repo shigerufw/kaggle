@@ -17,15 +17,8 @@ import torch
 from torch import nn
 from torch.nn import functional as F
 
-DEFAULT_ORDER = [
-    "gender", "marital_status", "age", "education_level", "department", "job_role",
-    "job_level", "total_working_years", "years_at_company", "num_prior_companies",
-    "years_since_promotion", "monthly_income", "stock_option_level", "work_mode",
-    "commute_minutes", "business_travel_days_per_year", "training_hours",
-    "uses_ai_tools_at_work", "perceived_ai_job_risk", "overtime_hours_per_week",
-    "manager_support_score", "burnout_score", "work_life_balance_score",
-    "engagement_score", "performance_rating", "salary_hike_pct", "last_review_score",
-]  # fmt: skip
+from s6e12_attrition.features import GENERATOR_COLUMN_ORDER as DEFAULT_ORDER
+
 MASK_LABEL = 2
 
 

@@ -1,5 +1,7 @@
 # 06 — Ensembling, Submission & Next Iterations (CRISP-DM Phase 6)
 
+> **Current submission: v5, OOF ROC AUC `0.837049`.** See [section 4](#4-v5-ensemble-and-submission-current). Sections 1-3 record v4 and are kept for history.
+
 > **Source Notebook:** [`notebooks/05_ensembling_and_submission.ipynb`](../../notebooks/05_ensembling_and_submission.ipynb)  
 > **Reusable Module:** [`src/s6e12_attrition/submission.py`](../../src/s6e12_attrition/submission.py)  
 > **Output Artifact:** `data/output/submission_ensemble.csv` (git-ignored, also logged to MLflow)
@@ -42,3 +44,36 @@ All submission checks passed automatically via `save_submission()` and post-expo
 2. **Expanded 40-Pair Staircase GLM v4 + True Residual Boosting (`init_score` / `base_margin`):** Harvest remaining `monthly_income` residual signal (`+0.00840` 5-fold corr) and boost GBDTs directly on `init_score = oof_glm_v4_logit`.
 3. **Orthogonal Non-GBDT Families:** Add `RealMLP` (`pytabkit`), Explainable Boosting Machine (`interpret` GA2M/EBM), CatBoost `max_ctr_complexity=4` (`depth=7`), LightGBM `DART`, and `TabM v4` (`n_heads=16` + PLE + SWA).
 4. **Regime Specialist & Soft Pseudo-Labeling:** Target the `0.81990` `Onsite` AUC gap with `work_mode`-specialist models and fold-clean soft pseudo-labeling on the `299,867` test rows.
+
+---
+
+## 4. v5 Ensemble and Submission (Current)
+
+> **Notebook:** [`notebooks/15_v5_ensemble_and_submission.ipynb`](../../notebooks/15_v5_ensemble_and_submission.ipynb)  
+> **MLflow run:** `ensemble_v5_clean_stack` (`0a821d4848ae41d0944824f94759a94c`)
+
+A ridge logistic regression combines the logits of 18 of our own models: 11 earlier models without the leaky feature and 7 v5 models. No predictions from other Kaggle users are used.
+
+| Step | OOF ROC AUC | Gain | Folds improved | Kept |
+|---|---:|---:|---:|---|
+| Clean earlier models (11) | 0.836693 | | | |
+| + Round 1: hierarchical encoding (3) | 0.836940 | +0.000247 | 5/5 | Yes |
+| + Experiment 1: nested GLM (2) | 0.836971 | +0.000030 | 5/5 | Yes |
+| + Experiment 2: conditional network (2) | 0.837036 | +0.000065 | 5/5 | Yes |
+| + Experiment 3: evidence fusion (3) | 0.837055 | +0.000019 | 4/5 | No |
+| **Final, with tuned penalty (18 models)** | **0.837049** | | | |
+
+**File checks:** 299,867 rows, IDs match the sample, all probabilities within 0-1, mean `0.17803` against a training rate of `0.17792`. The previous file is kept as `data/output/submission_ensemble_v4.csv`.
+
+### 4.1 About the 0.85 goal
+
+The goal was not reached. Public leaderboard scores near 0.846-0.848 are reported, but public write-ups attribute scores above 0.84 to tuning on the public leaderboard, and stacks of more than 350 public models report about `0.8378` OOF. The audit in [02 - Data Understanding](02-data-understanding.md) shows that 0.85 would need a large effect no known model has found.
+
+### 4.2 Possible next steps
+
+1. Average the conditional network over more column orders and seeds.
+2. Add seeds to `xgb_v5_hier_d3` and `cat_v5_hier_d4`, which currently use one.
+3. Rebuild the other leaky v3 models with the nested GLM feature.
+4. Blend community predictions. This measured about `+0.0009` in an early test, but it ends the "own models only" rule and needs a decision first.
+
+*Figure:* [`model_05_v5_ensemble_progress.png`](../../reports/figures/model_05_v5_ensemble_progress.png)

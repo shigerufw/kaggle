@@ -18,6 +18,17 @@ CATEGORICAL_COLS = [
 
 BOOLEAN_COLS = ["uses_ai_tools_at_work"]
 
+# Causal-style order: context columns first, then drivers, then resulting scores.
+GENERATOR_COLUMN_ORDER = [
+    "gender", "marital_status", "age", "education_level", "department", "job_role",
+    "job_level", "total_working_years", "years_at_company", "num_prior_companies",
+    "years_since_promotion", "monthly_income", "stock_option_level", "work_mode",
+    "commute_minutes", "business_travel_days_per_year", "training_hours",
+    "uses_ai_tools_at_work", "perceived_ai_job_risk", "overtime_hours_per_week",
+    "manager_support_score", "burnout_score", "work_life_balance_score",
+    "engagement_score", "performance_rating", "salary_hike_pct", "last_review_score",
+]  # fmt: skip
+
 
 def encode_target(y: pd.Series, positive_label: str = POSITIVE_LABEL) -> pd.Series:
     """Convert binary string/bool target ('Yes'/'No') to integer 0/1."""

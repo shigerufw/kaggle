@@ -151,3 +151,38 @@ A 3-fold LightGBM classifier trained on `50,000` train vs. `50,000` test rows (`
 - **Adversarial Validation ROC AUC = `0.4983`**
 
 **Conclusion:** Train and test are statistically indistinguishable (`AUC ≈ 0.50`). Local **Stratified 5-Fold CV** is a highly reliable proxy for the Kaggle leaderboard.
+
+---
+
+## 8. v5 Signal Audit: Where Can Improvement Still Come From?
+
+> **Notebook:** [`notebooks/09_v5_signal_audit.ipynb`](../../notebooks/09_v5_signal_audit.ipynb)
+
+| Question | Test | Result |
+|---|---|---|
+| How noisy is the public score? | Score the same predictions on 60 random subsets of 59,973 rows | Standard deviation `0.0018`; choose submissions by OOF score |
+| What would `0.85` need? | Add a simulated hidden effect to our calibrated predictions | An independent effect with log-odds sd of about `0.65`; no known model has found one |
+| Is `Onsite` badly modelled? | Compare actual AUC with the AUC implied by the predicted probabilities | No: `0.81990` actual vs `0.81971` implied. These employees are harder to rank |
+| Are we limited by data volume? | Learning curve on fold 1 | Partly: `0.83528` with half the rows, `0.83590` with all. Shrinkage and averaging help |
+| Does the original 5,000-row dataset help? | Add its rows, or a model score from it, on fold 1 | No: changes of `+0.00009` and `+0.00004`, within one-fold noise |
+| Does `monthly_income` still hide signal? | Cross-fitted correction built from ensemble errors | No: every setting lowers AUC |
+
+### 8.1 Recovered generator equations
+
+Fitted on the original dataset, then checked on the competition data:
+
+| Column | Equation | R² original | R² competition |
+|---|---|---:|---:|
+| `burnout_score` | `3.37 + 0.186*overtime - 0.252*manager_support + 0.014*commute + 0.108*ai_risk + 0.411*onsite` | 0.469 | 0.450 |
+| `work_life_balance_score` | `8.43 - 0.136*overtime - 0.229*burnout - 0.014*commute` | 0.509 | 0.500 |
+| `engagement_score` | `4.68 + 0.398*manager_support - 0.363*burnout + 0.056*salary_hike` | 0.542 | 0.580 |
+| `monthly_income` | `1639 + 1550*job_level + 69.8*total_working_years` | 0.607 | 0.584 |
+
+Two generator limits are also visible: `total_working_years == age - 20` in 45.6% of rows, and `years_since_promotion == years_at_company` in 10.8%.
+
+### 8.2 Corrections to earlier sections
+
+- **Section 5.2:** the `+0.000367` gain from dropping three noise columns came from one seed. Across four seeds of a different LightGBM setup it averaged `+0.000087`.
+- **Section 6:** the `Onsite` gap is real but mostly not fixable, so `work_mode` specialist models are no longer planned.
+
+*Figure:* [`eda_10_headroom_simulation.png`](../../reports/figures/eda_10_headroom_simulation.png)
