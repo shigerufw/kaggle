@@ -1,6 +1,6 @@
 # 06 — Ensembling, Submission & Next Iterations (CRISP-DM Phase 6)
 
-> **Current submission: v5, OOF ROC AUC `0.837049`, public leaderboard `0.83845`.** See [section 4](#4-v5-ensemble-and-submission-current). Sections 1-3 record v4 and are kept for history.
+> **Current file: v6, OOF ROC AUC `0.837266`, not submitted yet.** See [section 5](#5-v6-ensemble-and-submission-current). Best public score so far: `0.83845` (v5, [section 4](#4-v5-ensemble-and-submission)). Sections 1-3 record v4 and are kept for history.
 
 > **Source Notebook:** [`notebooks/05_ensembling_and_submission.ipynb`](../../notebooks/05_ensembling_and_submission.ipynb)  
 > **Reusable Module:** [`src/s6e12_attrition/submission.py`](../../src/s6e12_attrition/submission.py)  
@@ -47,7 +47,7 @@ All submission checks passed automatically via `save_submission()` and post-expo
 
 ---
 
-## 4. v5 Ensemble and Submission (Current)
+## 4. v5 Ensemble and Submission
 
 > **Notebook:** [`notebooks/15_v5_ensemble_and_submission.ipynb`](../../notebooks/15_v5_ensemble_and_submission.ipynb)  
 > **MLflow run:** `ensemble_v5_clean_stack` (`0a821d4848ae41d0944824f94759a94c`)
@@ -80,9 +80,30 @@ The goal was not reached. Public leaderboard scores near 0.846-0.848 are reporte
 
 ### 4.2 Possible next steps
 
-1. Average the conditional network over more column orders and seeds.
+1. Average the conditional network over more column orders and seeds. *Done in v6.*
 2. Add seeds to `xgb_v5_hier_d3` and `cat_v5_hier_d4`, which currently use one.
 3. Rebuild the other leaky v3 models with the nested GLM feature.
-4. Blend community predictions. This measured about `+0.0009` in an early test, but it ends the "own models only" rule and needs a decision first.
+4. ~~Blend community predictions.~~ Rejected on 2026-12-30: this project uses only its own models.
 
 *Figure:* [`model_05_v5_ensemble_progress.png`](../../reports/figures/model_05_v5_ensemble_progress.png)
+
+---
+
+## 5. v6 Ensemble and Submission (Current)
+
+> **Notebook:** [`notebooks/17_v6_ensemble_and_submission.ipynb`](../../notebooks/17_v6_ensemble_and_submission.ipynb)  
+> **MLflow runs:** `ensemble_v6_stack` (`4fb4c1e74e914fdba121904308a094ef`), `condnet_v6_mean` (`20afc52968f7400fa445acd0dd453cbe`)
+
+v6 adds one model to the v5 ensemble: the split-number network averaged over six column orders, five of them trained on Google Colab.
+
+| Step | OOF ROC AUC | Gain | Folds improved | Kept |
+|---|---:|---:|---:|---|
+| v5 ensemble (18 models) | 0.837049 | | | |
+| **+ `condnet_v6_mean`** | **0.837266** | +0.000218 | 5/5 | Yes |
+| + `condnet_v6_head` | 0.837281 | +0.000015 | 5/5 | No, below the 0.00002 gate |
+
+The file exported by Colab includes `condnet_v6_head`. It ranks the test rows almost identically (rank correlation `0.99997`).
+
+**File checks:** 299,867 rows, IDs match the sample, all probabilities within 0-1, mean `0.17801` against a training rate of `0.17792`. `submission_ensemble.csv` now holds v6; v5 is kept as `submission_ensemble_v5.csv`.
+
+**Public leaderboard:** not submitted yet. Public scores have been `0.0012` to `0.0014` above OOF, which suggests roughly `0.8385` to `0.8387`.

@@ -68,3 +68,18 @@ The first v5 stack scored `0.837140`, but its largest weight was `-0.54` on `xgb
 | Same, without the six models using the leaky feature | 0.837060 | 0.837055 |
 
 The advantage grew as the penalty weakened and mostly disappeared without those models. We excluded them and report the lower score. The v2-v4 ensemble scores were stopped on validation folds, and v3 and v4 also contain leaky models, so they may be slightly flattering too.
+
+---
+
+## 6. v6 Evaluation
+
+> **Notebook:** [`notebooks/17_v6_ensemble_and_submission.ipynb`](../../notebooks/17_v6_ensemble_and_submission.ipynb)
+
+| Metric | v5 ensemble | v6 ensemble |
+|---|---:|---:|
+| **ROC AUC** | 0.837049 | **0.837266** |
+| PR AUC | 0.545034 | 0.545536 |
+| Log loss | 0.349740 | 0.349553 |
+| Brier score | 0.109387 | 0.109325 |
+
+ROC AUC improves in all five folds, by `+0.00014` to `+0.00032`, and by the same total under the second stacking seed (`+0.000217`).

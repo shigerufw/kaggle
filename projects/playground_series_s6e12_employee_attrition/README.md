@@ -6,7 +6,7 @@
 > **Task Type:** Binary Classification (Tabular ML)  
 > **Evaluation Metric:** **ROC AUC** (Area Under the Receiver Operating Characteristic Curve)
 
-> **Current result (v5):** OOF ROC AUC **0.837049** with 18 of our own models. Details in [06 - Submission](docs/crisp-dm/06-submission-and-deployment.md#4-v5-ensemble-and-submission-current).
+> **Current result (v6):** OOF ROC AUC **0.837266** with 19 of our own models, not submitted yet. Best public score so far: **0.83845** (v5). Details in [06 - Submission](docs/crisp-dm/06-submission-and-deployment.md#5-v6-ensemble-and-submission-current).
 
 ---
 
@@ -108,4 +108,4 @@ ruff check src/ tests/
 | 5. Evaluation | [`docs/crisp-dm/05-evaluation.md`](docs/crisp-dm/05-evaluation.md) | [`notebooks/04_evaluation_and_error_analysis.ipynb`](notebooks/04_evaluation_and_error_analysis.ipynb) |
 | 6. Submission & Deployment | [`docs/crisp-dm/06-submission-and-deployment.md`](docs/crisp-dm/06-submission-and-deployment.md) | [`notebooks/05_ensembling_and_submission.ipynb`](notebooks/05_ensembling_and_submission.ipynb) |
 
-The v5 experiments are in notebooks 09-15. See the [notebook index](notebooks/README.md) for the run order.
+The v5 experiments are in notebooks 09-15, and v6 is in 16-17. See the [notebook index](notebooks/README.md) for the run order.
